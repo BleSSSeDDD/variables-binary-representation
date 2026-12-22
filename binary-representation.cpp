@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <locale.h>
 #include <string>
+#include <algorithm>
 #include <math.h>
 
 using namespace std;
@@ -13,7 +14,7 @@ int main()
     char a;
     long double b;
 
-    char c_mask = 1;
+    unsigned char c_mask = 1;
     unsigned char c_ld_mask = 1;
 
     string str_a = "";
@@ -22,10 +23,10 @@ int main()
     int c, d;
 
     cout << "Введите cимвол (тип char): ";
-    cin >> a;
+    if (!(cin >> a)) return 1;
 
     cout << "Введите число (тип long double): ";
-    cin >> b;
+    if (!(cin >> b)) return 1;
 
     for (size_t i = 0; i < sizeof(a) * 8; i++) {
         if ((a & c_mask) != 0) {
@@ -37,10 +38,10 @@ int main()
 
     union ld_to_c {
         long double ld;
-        char arr[sizeof(long double)];
+        unsigned char arr[sizeof(long double)];
     };
 
-    union ld_to_c un;
+    union ld_to_c un = {};
     un.ld = b;
 
     for (int j = 0; j < sizeof(b); j++) {
@@ -61,56 +62,30 @@ int main()
     cout << endl;
 
     cout << "Введите старший разряд: ";
-    cin >> c;
+    if (!(cin >> c)) return 1;
 
     cout << "Введите количество разрядов (должно быть не больше старшего разряда): ";
-    cin >> d;
+    if (!(cin >> d)) return 1;
 
-    char a_str_b[64];
-    int k = 0;
-
-    for (int j = 0; j < sizeof(long double); j++) {
-        for (size_t i = 0; i < 8; i++) {
-            if ((un.arr[j] & c_ld_mask) != 0) {
-                a_str_b[k] = '1';
-            }
-            else a_str_b[k] = '0';
-            c_ld_mask *= 2;
-            k++;
-        }
-        c_ld_mask = 1;
+    if (c < 1 || c > (int)str_b.size() || d < 1 || d > c) {
+        cout << "Неверный диапазон разрядов" << endl;
+        return 1;
     }
 
-    for (size_t i = 0; i < d / 2; ++i) swap(a_str_b[c - d + i], a_str_b[c - i - 1]);
-
-    for (size_t i = 0; i < (sizeof(long double) * 8) / 2; ++i) {
-        swap(a_str_b[i], a_str_b[63 - i]);
-    }
-
+    reverse(str_b.end() - c, str_b.end() - c + d);
     cout << endl;
     cout << "Зеркально отражены " << d << " бит, старший из которых " << c << "-й: ";
-    for (size_t i = 0; i < 64; ++i) {
-        cout << a_str_b[i];
-    }
+    cout << str_b << endl;
 
-    cout << endl;
-    k = 0;
-
-    for (int i = 0; i < 8; i++) {
-        un.arr[i] = 0x0;
-    }
-
-    for (int i = 7; i >= 0; i--) {
+    int k = 0;
+    for (int i = sizeof(long double) - 1; i >= 0; i--) {
+        un.arr[i] = 0;
         for (int j = 0; j < 8; j++) {
-            if (a_str_b[k] == '1') {
-                un.arr[i] += 1;
-            }
+            un.arr[i] = (un.arr[i] << 1) | (str_b[k] - '0');
             k++;
-            if (j != 7) un.arr[i] = un.arr[i] << 1;
         }
     }
 
     cout << endl << "Полученное число: " << un.ld << endl;
-
     return 0;
 }
