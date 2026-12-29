@@ -1,9 +1,12 @@
 ﻿#include <iostream>
-#include <stdlib.h>
+#include <bitset>
+#include <climits>
+#include <cstring>
+#include <iomanip>
+#include <limits>
 #include <locale.h>
 #include <string>
 #include <algorithm>
-#include <math.h>
 
 using namespace std;
 
@@ -12,13 +15,7 @@ int main()
     setlocale(LC_ALL, "Russian");
 
     char a;
-    long double b;
-
-    unsigned char c_mask = 1;
-    unsigned char c_ld_mask = 1;
-
-    string str_a = "";
-    string str_b = "";
+    long double b = 0;
 
     int c, d;
 
@@ -28,34 +25,15 @@ int main()
     cout << "Введите число (тип long double): ";
     if (!(cin >> b)) return 1;
 
-    for (size_t i = 0; i < sizeof(a) * 8; i++) {
-        if ((a & c_mask) != 0) {
-            str_a += "1";
-        }
-        else str_a += "0";
-        c_mask *= 2;
+    using Byte = bitset<CHAR_BIT>;
+    string str_a = Byte(static_cast<unsigned char>(a)).to_string();
+    unsigned char bytes[sizeof(b)];
+    memcpy(bytes, &b, sizeof(b));
+
+    string str_b;
+    for (size_t i = sizeof(b); i > 0; --i) {
+        str_b += Byte(bytes[i - 1]).to_string();
     }
-
-    union ld_to_c {
-        long double ld;
-        unsigned char arr[sizeof(long double)];
-    };
-
-    union ld_to_c un = {};
-    un.ld = b;
-
-    for (int j = 0; j < sizeof(b); j++) {
-        for (size_t i = 0; i < 8; i++) {
-            if ((un.arr[j] & c_ld_mask) != 0) {
-                str_b += '1';
-            }
-            else str_b += '0';
-            c_ld_mask *= 2;
-        }
-        c_ld_mask = 1;
-    }
-    reverse(str_a.begin(), str_a.end());
-    reverse(str_b.begin(), str_b.end());
 
     cout << "Представление переменной типа char: " << str_a << endl;
     cout << "Представление переменной типа long double: " << str_b << endl;
@@ -77,15 +55,11 @@ int main()
     cout << "Зеркально отражены " << d << " бит, старший из которых " << c << "-й: ";
     cout << str_b << endl;
 
-    int k = 0;
-    for (int i = sizeof(long double) - 1; i >= 0; i--) {
-        un.arr[i] = 0;
-        for (int j = 0; j < 8; j++) {
-            un.arr[i] = (un.arr[i] << 1) | (str_b[k] - '0');
-            k++;
-        }
+    for (size_t i = 0; i < sizeof(b); ++i) {
+        bytes[sizeof(b) - 1 - i] = static_cast<unsigned char>(Byte(str_b, i * CHAR_BIT, CHAR_BIT).to_ulong());
     }
+    memcpy(&b, bytes, sizeof(b));
 
-    cout << endl << "Полученное число: " << un.ld << endl;
+    cout << endl << "Полученное число: " << setprecision(numeric_limits<long double>::max_digits10) << b << endl;
     return 0;
 }
